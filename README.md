@@ -1,6 +1,6 @@
 # HD Satelit 0.8.2 on a STARNET 3000 Twin Pro
 
-My receiver is a STARNET 3000 Twin Pro. Under the name it is an XCONN board, the same hardware HD Satelit build their image for as the X-CYBER and that GT Media sell as the GTX Combo. HD Satelit make the image, they do not sell receivers. HD Satelit publish their Enigma2 image for the GTX Combo and not for this box, so I built it myself: their root filesystem, on a boot chain, a kernel and a device tree that work here, running from a USB stick and leaving the Android on the internal eMMC alone.
+My receiver is a STARNET 3000 Twin Pro. Under the name it is an XCONN board, the same hardware HD Satelit build their image for as the X-CYBER and that GT Media sell as the GTX Combo. HD Satelit make the image and publish their Enigma2 image for the GTX Combo and not for this box, so I built it myself: their root filesystem, on a boot chain, a kernel and a device tree that work here, running from a USB stick and leaving the Android on the internal eMMC alone.
 
 This repository is the recipe and every file I changed. It does not contain HD Satelit's root filesystem, openATV's kernel or anyone else's binaries. You download those yourself and `build.sh` assembles them with my files into the image.
 
@@ -38,7 +38,7 @@ I tested this on 30 December 2026 on my own receiver:
 
 HD Satelit supply the root filesystem, the Enigma2 build, the model guard and the panel and wireless scripts I edited. Their package is `hdsatelit-0.8.2-gtxcombo-20261229_multiboot.zip` from https://stb.hdsatelit.com/receptoare/gtmedia-gtx-combo/.
 
-openATV supply the kernel 5.15.196, its modules and firmware, and the front panel program in `/usr/lib/gtcombo/frontpanel`. They come from my own openATV 8.1 build for this box, which is published at https://gofile.io/d/0oRvR18h.
+openATV supply the kernel 5.15.196, its modules and firmware, and the front panel program in `/usr/lib/gtcombo/frontpanel`. They come from my own openATV 8.1 build for this box, which is published at the releases section.
 
 XCONN supply the board, and the base of the device tree comes from the device tree of the openATV X-Cyber release, which is itself built on XCONN's board support. My tree is that file with the changes listed in `files/dtb-changes.md`, which is the authoritative list.
 
