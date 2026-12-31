@@ -97,6 +97,20 @@ install -m 0755 files/gtx-antenna-seq               "$ROOT/etc/init.d/gtx-antenn
 install -m 0755 files/hds-bootlog                   "$ROOT/etc/init.d/hds-bootlog"
 install -m 0755 files/hds-bootlog-done              "$ROOT/etc/init.d/hds-bootlog-done"
 install -m 0644 files/hdsatelit-model               "$ROOT/etc/hdsatelit-model"
+
+# The initramfs's last step is switch_root to /usr/lib/systemd/systemd, and this
+# root filesystem runs sysvinit. Without this three line shim the kernel panics
+# at the end of the initramfs and the box stops with a black screen, which is
+# exactly what a build that forgets it looks like. It is generated here rather
+# than shipped as a file so it cannot go missing again.
+mkdir -p "$ROOT/usr/lib/systemd"
+cat > "$ROOT/usr/lib/systemd/systemd" <<'SHIM'
+#!/bin/sh
+printf '%s\n' "06 shim: running /sbin/init" >>/flash/HDS-BOOT-LOG.TXT 2>/dev/null
+exec /sbin/init "$@"
+SHIM
+chmod 0755 "$ROOT/usr/lib/systemd/systemd"
+[ -x "$ROOT/usr/lib/systemd/systemd" ] || die "the systemd shim was not written"
 printf 'STARNET3000-TwinPro\n' > "$ROOT/etc/hostname"
 ln -sfn ../init.d/gtx-panel-clock       "$ROOT/etc/rcS.d/S50gtx-panel-clock"
 ln -sfn ../init.d/gtx-antenna-seq       "$ROOT/etc/rcS.d/S49gtx-antenna-seq"
