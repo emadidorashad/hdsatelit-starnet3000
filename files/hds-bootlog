@@ -1,0 +1,6 @@
+#!/bin/sh
+# Diagnostic only: one line on the boot FAT when their rcS starts.
+case "${1:-}" in
+  start) printf '%s\n' "07 rootfs: sysvinit rcS started, uptime $(cut -d' ' -f1 /proc/uptime 2>/dev/null)" >>/flash/HDS-BOOT-LOG.TXT 2>/dev/null ;;
+esac
+exit 0

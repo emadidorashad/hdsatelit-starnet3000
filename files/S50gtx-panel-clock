@@ -1,0 +1,15 @@
+#!/bin/sh
+# Front panel clock on the FD650, userspace only: the device tree leaves the
+# lines free (openvfd disabled) and openATV's worker owns them.
+# rcS must not wait for it and must not look busy with it: the loop lives in
+# /usr/lib/gtcombo/panel-clock-daemon.sh, started detached and with its own
+# command line, then this script exits 0 immediately.
+case "${1:-}" in
+  start)
+    grep -q debugfs /proc/mounts 2>/dev/null || mount -t debugfs debugfs /sys/kernel/debug 2>/dev/null
+    if command -v setsid >/dev/null 2>&1; then S=setsid; else S=nohup; fi
+    $S /bin/sh /usr/lib/gtcombo/panel-clock-daemon.sh </dev/null >/dev/null 2>&1 &
+    printf '%s\n' "11 rootfs: S50 panel clock detached, rcS continues" >>/flash/HDS-BOOT-LOG.TXT 2>/dev/null
+    ;;
+esac
+exit 0
