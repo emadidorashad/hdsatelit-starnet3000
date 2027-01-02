@@ -1,0 +1,14 @@
+#!/bin/sh
+# Set the terrestrial antenna supply, then release the panel lines before
+# Enigma2 starts the front panel worker (which needs the same GPIO).
+# Bounded: 3 s of sleeps, then it returns to rcS.
+case "$1" in
+  stop) exit 0 ;;
+esac
+printf '%s\n' "10 rootfs: S49 antenna sequence start" >>/flash/HDS-BOOT-LOG.TXT 2>/dev/null
+modprobe gtx_antenna_power 2>/dev/null
+sleep 2
+rmmod gtx_antenna_power 2>/dev/null
+sleep 1
+printf '%s\n' "10 rootfs: S49 antenna sequence done" >>/flash/HDS-BOOT-LOG.TXT 2>/dev/null
+exit 0
