@@ -5,6 +5,8 @@
 #   HDS_ZIP   HD Satelit's GTX Combo package,
 #             hdsatelit-0.8.2-gtxcombo-20261229_multiboot.zip
 #   OATV_IMG  my openATV 8.1 release for this board, the .7z or the .img inside it
+#   BT_DIR    optional: Realtek's rtk_hciattach and the two RTL8822CS firmware
+#             files, for Bluetooth. Without it the image is built without it.
 #
 # Output: OUT (default star.img), 4 GiB exactly.
 #
@@ -117,6 +119,31 @@ ln -sfn ../init.d/gtx-antenna-seq       "$ROOT/etc/rcS.d/S49gtx-antenna-seq"
 ln -sfn ../init.d/gtx-wireless-8822cs   "$ROOT/etc/rcS.d/S40gtx-wireless-8822cs"
 ln -sfn ../init.d/hds-bootlog           "$ROOT/etc/rcS.d/S01hds-bootlog"
 ln -sfn ../init.d/hds-bootlog-done      "$ROOT/etc/rcS.d/S99hds-bootlog-done"
+
+# Bluetooth. Realtek's attach tool and the two firmware files are in neither
+# download, so they come from BT_DIR when it is set. With BT_DIR unset the build
+# runs exactly as before and the image simply has no Bluetooth.
+if [ -n "${BT_DIR:-}" ]; then
+	[ -f "$BT_DIR/rtk_hciattach" ] || die "BT_DIR is set but rtk_hciattach is missing from it"
+	# Realtek's firmware files carry no extension and the tool looks for them in
+	# /lib/firmware/rtlbt, so both spellings are accepted here.
+	for f in rtl8822cs_fw rtl8822cs_config; do
+		[ -f "$BT_DIR/$f" ] || [ -f "$BT_DIR/$f.bin" ] || die "BT_DIR is set but $f is missing from it"
+	done
+	install -m 0755 "$BT_DIR/rtk_hciattach" "$ROOT/usr/bin/rtk_hciattach"
+	mkdir -p "$ROOT/lib/firmware/rtlbt" "$ROOT/usr/libexec"
+	for f in rtl8822cs_fw rtl8822cs_config; do
+		src="$BT_DIR/$f"
+		[ -f "$src" ] || src="$BT_DIR/$f.bin"
+		install -m 0644 "$src" "$ROOT/lib/firmware/rtlbt/$f"
+	done
+	install -m 0755 files/hds-bluetooth "$ROOT/etc/init.d/hds-bluetooth"
+	install -m 0755 files/hds-bt-attach.sh "$ROOT/usr/libexec/hds-bt-attach.sh"
+	ln -sfn ../init.d/hds-bluetooth "$ROOT/etc/rc3.d/S17hds-bluetooth"
+	echo "   bluetooth: rtk_hciattach and two firmware files from $BT_DIR"
+else
+	echo "warning: BT_DIR is not set, the image is built without Bluetooth"
+fi
 
 # Two lines in enigma2.sh, so the boot log on the FAT says whether Enigma2 was
 # reached and what the model guard decided.

@@ -33,16 +33,25 @@ I tested this on 30 December 2026 on my own receiver:
 - Any other remote. The keymap carries six tables, including the one for this handset, so a GTX Combo remote or an XCONN remote should also work, but I have not tried them.
 - Menu updates from HD Satelit's feed. Do not take them on this build.
 - Multiboot with the other slots, and switching back to Android from the menu.
+- Bluetooth coming up by itself at boot. The attach works when I run it by hand and the boot script runs the same commands, but I have not seen it happen on a boot yet.
 
 ## Where each piece comes from
 
 HD Satelit supply the root filesystem, the Enigma2 build, the model guard and the panel and wireless scripts I edited. Their package is `hdsatelit-0.8.2-gtxcombo-20261229_multiboot.zip` from https://stb.hdsatelit.com/receptoare/gtmedia-gtx-combo/.
 
-openATV supply the kernel 5.15.196, its modules and firmware, and the front panel program in `/usr/lib/gtcombo/frontpanel`. They come from my own openATV 8.1 build for this box, which is published at the releases section.
+openATV supply the kernel 5.15.196, its modules and firmware, and the front panel program in `/usr/lib/gtcombo/frontpanel`. They come from my own openATV 8.1 build for this box, which is in my other repository, https://github.com/emadidorashad/openatv-starnet3000: the release "openATV 8.1 Beta - STARNET 3000 Twin Pro - USB", asset `openatv-8.1.0.beta-starnet3000-20261226-usb.7z`.
 
 XCONN supply the board, and the base of the device tree comes from the device tree of the openATV X-Cyber release, which is itself built on XCONN's board support. My tree is that file with the changes listed in `files/dtb-changes.md`, which is the authoritative list.
 
 The boot chain on the FAT is the CoreELEC style chain that openATV use for these boxes, with the kernel image built from the same release.
+
+## Bluetooth
+
+The Bluetooth half of the same Realtek chip sits on the UART. Nothing in this kernel drives it to the end, so it is brought up from userspace. An init script in `/etc/init.d`, linked as `S17hds-bluetooth` so it runs before `bluetoothd`, loads `bluetooth` and `hci_uart`, pulses the radio through rfkill, and runs Realtek's own `rtk_hciattach` on `/dev/ttyS1` with the three-wire protocol. It hands that work to a helper in `/usr/libexec` and exits at once, so a slow attach cannot hold the boot. If the controller is not there within fifteen seconds the helper stops the attach and says why, in `/home/root/hds-bluetooth.log` and in one line of the boot log.
+
+The tool and the two firmware files are Realtek's, so they are not in this repository. `files/NOTES.md` gives the three names, their sizes and where they come from. `build.sh` installs them only when `BT_DIR` points at them; without that the image builds as before, just without Bluetooth.
+
+I have not seen this work at boot on my box yet. The same commands bring the controller up when I run them by hand, and the boot script is that same sequence, but that is not the same as watching it happen after a flash.
 
 ## The device tree
 
@@ -62,6 +71,8 @@ OUT=star.img \
 ```
 
 `build.sh` checks its inputs before it starts, stops with a plain message when one is missing, and prints the SHA-256 of the finished image. It needs about 12 GiB of free space in its work directory.
+
+For Bluetooth, add `BT_DIR=/path/to/realtek` with the three files `files/NOTES.md` lists. Without it the build says so and leaves Bluetooth out; nothing else changes.
 
 Write the image to a USB stick of 4 GiB or more with `dd` or balenaEtcher. The stick must be at least as large as the image.
 

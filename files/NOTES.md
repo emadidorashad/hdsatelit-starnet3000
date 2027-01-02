@@ -20,6 +20,22 @@ The init script that starts the loop, in `/etc/init.d/gtx-panel-clock` with a li
 
 The Wi-Fi start script for the Realtek RTL8822CS, in `/etc/init.d/`, linked from `/etc/rcS.d/S40gtx-wireless-8822cs`. It power cycles the chip through `/sys/class/aml_wifi/power`, loads `88x2cs`, waits for `wlan0`, brings the link up and runs `udhcpc` only when the link is associated. It retries the power cycle once if the interface does not appear. It logs to `/home/root/gtx-wireless-8822cs.log` and writes one summary line to the boot log on the FAT. HD Satelit ship no Realtek driver, so this script and the openATV modules are the whole Wi-Fi support.
 
+## hds-bluetooth, hds-bt-attach.sh
+
+The Bluetooth half of the Realtek 8822CS, which shares the radio with the Wi-Fi. `hds-bluetooth` is the init script, in `/etc/init.d/` and linked from `/etc/rc3.d/S17hds-bluetooth` so it runs before `bluetoothd` at `S20`. It starts `/usr/libexec/hds-bt-attach.sh` under `setsid`, detached, and exits at once, so nothing waits on it and a failed attach cannot hold the boot.
+
+The helper does the sequence that brought the controller up when I ran it by hand. It leaves at once when `hci0` already exists, and gives up quietly if `/dev/ttyS1` or the tool is missing. Otherwise it loads `bluetooth` and `hci_uart`, pulses the radio through rfkill with a second between the low and the high, waits a second, then runs `rtk_hciattach -n -s 115200 ttyS1 rtk_h5`. It waits up to fifteen seconds for `hci0`; if the controller does not appear it stops the attach and says so. It logs to `/home/root/hds-bluetooth.log` and leaves one `18 bt:` line in the boot log on the FAT.
+
+Three Realtek files are needed and none of them is in this repository. `build.sh` installs them only when `BT_DIR` points at them, and refuses with a plain message when one is missing:
+
+- `rtk_hciattach`, 1,796,464 bytes, Realtek's own attach tool built as a static aarch64 binary. From https://github.com/radxa/rtkbt, file `uart/rtk_hciattach`, at commit 72ef9b75374fdde945e0a19f6aba68e13d4d426d. Goes to `/usr/bin/rtk_hciattach`.
+- `rtl8822cs_fw`, 60,872 bytes, the chip's firmware, from the same project at `rtkbt-firmware/lib/firmware/rtlbt/rtl8822cs_fw`. Goes to `/lib/firmware/rtlbt/rtl8822cs_fw`.
+- `rtl8822cs_config`, 33 bytes, the chip's configuration, from the same place at `rtkbt-firmware/lib/firmware/rtlbt/rtl8822cs_config`. Goes to `/lib/firmware/rtlbt/rtl8822cs_config`.
+
+The names carry no `.bin` and the directory is `rtlbt`, which is what the tool looks for; `build.sh` accepts either spelling in `BT_DIR`.
+
+What I have not seen yet: the attach coming up by itself during a boot. The commands are the ones that work by hand, but the boot path itself is untested.
+
 ## gtx-antenna-seq
 
 The antenna power step, in `/etc/init.d/`, linked from `/etc/rcS.d/S49gtx-antenna-seq`. It loads `gtx_antenna_power`, waits two seconds, unloads it and waits one more, which is what the tuner needs before Enigma2 starts, and it writes two lines to the boot log so the step can be seen in it. It is bounded at three seconds, so it cannot hold rcS.

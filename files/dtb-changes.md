@@ -24,7 +24,7 @@ X-Cyber:   ir_wakeup_key { key_num = <13>; ... }
 Ours:      ir_wakeup_key { key_num = <11>; ... }
 ```
 
-The two keys we removed are the XCONN remote at NEC 0x449b (`0xf40b9b44`) and its second code (`0xee11fc03`). This receiver's own power key is in the remaining eleven.
+The two keys we removed are the XCONN remote at NEC 0x449b (`0xf40b9b44`) and a second entry at address 0x03fc (`0xee11fc03`). The eleven that remain are for other handsets; this receiver's own power key is not in this table.
 
 **The CPU supply.**
 
