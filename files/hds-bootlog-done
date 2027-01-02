@@ -1,6 +1,0 @@
-#!/bin/sh
-# Diagnostic only: rcS reached its end, so runlevel 3 and enigma2.sh come next.
-case "${1:-}" in
-  start) printf '%s\n' "08 rootfs: rcS finished" >>/flash/HDS-BOOT-LOG.TXT 2>/dev/null ;;
-esac
-exit 0
